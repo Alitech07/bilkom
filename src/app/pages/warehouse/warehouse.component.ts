@@ -1,4 +1,4 @@
-﻿import { Component, QueryList, ViewChildren } from '@angular/core';
+﻿import { Component, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastService } from '../../services/toast.service';
 import { GridComponent } from '../../components/grid/grid.component';
@@ -17,8 +17,13 @@ export class WarehouseComponent {
 
   activeTab = 0;
 
-  @ViewChildren('g') gridList!: QueryList<GridComponent>;
-  get grids(): GridComponent[] { return this.gridList?.toArray() ?? []; }
+  // matTabContent renders only the active tab, so each tab's grid needs its own ref
+  @ViewChild('g0') g0?: GridComponent;
+  @ViewChild('g1') g1?: GridComponent;
+  @ViewChild('g2') g2?: GridComponent;
+  @ViewChild('g3') g3?: GridComponent;
+  @ViewChild('g4') g4?: GridComponent;
+  get grids(): (GridComponent | undefined)[] { return [this.g0, this.g1, this.g2, this.g3, this.g4]; }
 
   pageConfigs: (GridPage | null)[] = [null, null, null, null, null];
 

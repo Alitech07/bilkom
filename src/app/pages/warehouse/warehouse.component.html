@@ -5,7 +5,7 @@
 
 <mat-tab-group [(selectedIndex)]="activeTab" animationDuration="200ms" class="warehouse-tabs">
 
-  <!-- ── 1. Ombor ── -->
+  <!-- в”Ђв”Ђ 1. Ombor в”Ђв”Ђ -->
   <mat-tab label="Ombor">
     <ng-template matTabContent>
       <div class="tab-content">
@@ -30,7 +30,7 @@
           </button>
         </app-grid-toolbar>
 
-        <app-grid #g
+        <app-grid #g0
           [gridId]="tabGridIds[0]"
           [showActions]="true"
           [editPermission]="'WAREHOUSE_EDIT'"
@@ -43,7 +43,7 @@
     </ng-template>
   </mat-tab>
 
-  <!-- ── 2. Joriy qoldiq ── -->
+  <!-- в”Ђв”Ђ 2. Joriy qoldiq в”Ђв”Ђ -->
   <mat-tab label="Joriy qoldiq">
     <ng-template matTabContent>
       <div class="tab-content">
@@ -55,7 +55,7 @@
           (excelClick)="grids[1]?.exportToExcel()"
         ></app-grid-toolbar>
 
-        <app-grid #g
+        <app-grid #g1
           [gridId]="tabGridIds[1]"
           (configLoaded)="pageConfigs[1] = $event"
         ></app-grid>
@@ -63,7 +63,7 @@
     </ng-template>
   </mat-tab>
 
-  <!-- ── 3. Kirim ── -->
+  <!-- в”Ђв”Ђ 3. Kirim в”Ђв”Ђ -->
   <mat-tab label="Kirim">
     <ng-template matTabContent>
       <div class="tab-content">
@@ -75,7 +75,7 @@
           (excelClick)="grids[2]?.exportToExcel()"
         ></app-grid-toolbar>
 
-        <app-grid #g
+        <app-grid #g2
           [gridId]="tabGridIds[2]"
           (configLoaded)="pageConfigs[2] = $event"
         ></app-grid>
@@ -83,7 +83,7 @@
     </ng-template>
   </mat-tab>
 
-  <!-- ── 4. Chiqim ── -->
+  <!-- в”Ђв”Ђ 4. Chiqim в”Ђв”Ђ -->
   <mat-tab label="Chiqim">
     <ng-template matTabContent>
       <div class="tab-content">
@@ -95,7 +95,7 @@
           (excelClick)="grids[3]?.exportToExcel()"
         ></app-grid-toolbar>
 
-        <app-grid #g
+        <app-grid #g3
           [gridId]="tabGridIds[3]"
           (configLoaded)="pageConfigs[3] = $event"
         ></app-grid>
@@ -103,7 +103,7 @@
     </ng-template>
   </mat-tab>
 
-  <!-- ── 5. Qaytarilgan ── -->
+  <!-- в”Ђв”Ђ 5. Qaytarilgan в”Ђв”Ђ -->
   <mat-tab label="Qaytarilgan">
     <ng-template matTabContent>
       <div class="tab-content">
@@ -115,7 +115,7 @@
           (excelClick)="grids[4]?.exportToExcel()"
         ></app-grid-toolbar>
 
-        <app-grid #g
+        <app-grid #g4
           [gridId]="tabGridIds[4]"
           (configLoaded)="pageConfigs[4] = $event"
         ></app-grid>

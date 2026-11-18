@@ -13,17 +13,21 @@ import { OrderFormComponent, OrderFormResult } from './order-form/order-form.com
   styleUrls: ['./orders.component.scss']
 })
 export class OrdersComponent {
-  readonly gridId = 9;
+  // 9 = Mijozlar hisobi, 20 = Mahsulotlar hisobi (core.grids da sozlanadi)
+  readonly tabGridIds = [9, 20];
 
-  @ViewChild(GridComponent) grid!: GridComponent;
-  pageConfig: GridPage | null = null;
+  activeTab = 0;
 
-  get cfgSearch(): boolean { return this.pageConfig?.gridConfig.search ?? false; }
-  get cfgFilter(): boolean { return this.pageConfig?.gridConfig.filter ?? false; }
-  get cfgExcel(): boolean  { return !!this.pageConfig?.gridColumns?.some(c => c.exportable); }
+  // matTabContent renders only the active tab, so each tab's grid needs its own ref
+  @ViewChild('clientsGrid')  clientsGrid?: GridComponent;
+  @ViewChild('productsGrid') productsGrid?: GridComponent;
 
-  onSearch(text: string): void { this.grid?.applyFilter(text); }
-  onExcel(): void { this.grid?.exportToExcel(); }
+  pageConfigs: (GridPage | null)[] = [null, null];
+
+  cfgSearch(i: number): boolean { return this.pageConfigs[i]?.gridConfig.search ?? false; }
+  cfgExcel(i: number):  boolean { return !!this.pageConfigs[i]?.gridColumns?.some(c => c.exportable); }
+
+  private get grid(): GridComponent | undefined { return this.clientsGrid; }
 
   constructor(
     private dialog: MatDialog,

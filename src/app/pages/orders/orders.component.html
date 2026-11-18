@@ -1,28 +1,61 @@
 <div class="page-header">
   <h1 class="page-title">Buyurtmalar</h1>
-  <p class="page-subtitle">Barcha buyurtmalar ro'yxati</p>
+  <p class="page-subtitle">Mijozlar va mahsulotlar bo'yicha hisob</p>
 </div>
-<app-grid-toolbar
-  [showSearch]="cfgSearch"
-  [showFilter]="false"
-  [showExcel]="cfgExcel"
-  (searchChange)="onSearch($event)"
-  (excelClick)="onExcel()"
->
-  <button *appHasPermission="'ORDERS_CREATE'" mat-raised-button color="primary" (click)="openAdd()">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px">
-      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-    </svg>
-    Yangi buyurtma
-  </button>
-</app-grid-toolbar>
-<app-grid
-  [gridId]="gridId"
-  [showActions]="true"
-  [editPermission]="'ORDERS_EDIT'"
-  [deletePermission]="'ORDERS_DELETE'"
-  (configLoaded)="pageConfig = $event"
-  (editClick)="onEdit($event)"
-  (deleteClick)="onDelete($event)"
-  (fileClick)="onViewInvoice($event)"
-></app-grid>
+
+<mat-tab-group [(selectedIndex)]="activeTab" animationDuration="200ms" class="orders-tabs">
+
+  <!-- ── 1. Mijozlar hisobi ── -->
+  <mat-tab label="Mijozlar hisobi">
+    <ng-template matTabContent>
+      <div class="tab-content">
+        <app-grid-toolbar
+          [showSearch]="cfgSearch(0)"
+          [showFilter]="false"
+          [showExcel]="cfgExcel(0)"
+          (searchChange)="clientsGrid?.applyFilter($event)"
+          (excelClick)="clientsGrid?.exportToExcel()"
+        >
+          <button *appHasPermission="'ORDERS_CREATE'" mat-raised-button color="primary" (click)="openAdd()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Yangi buyurtma
+          </button>
+        </app-grid-toolbar>
+
+        <app-grid #clientsGrid
+          [gridId]="tabGridIds[0]"
+          [showActions]="true"
+          [editPermission]="'ORDERS_EDIT'"
+          [deletePermission]="'ORDERS_DELETE'"
+          (configLoaded)="pageConfigs[0] = $event"
+          (editClick)="onEdit($event)"
+          (deleteClick)="onDelete($event)"
+          (fileClick)="onViewInvoice($event)"
+        ></app-grid>
+      </div>
+    </ng-template>
+  </mat-tab>
+
+  <!-- ── 2. Mahsulotlar hisobi ── -->
+  <mat-tab label="Mahsulotlar hisobi">
+    <ng-template matTabContent>
+      <div class="tab-content">
+        <app-grid-toolbar
+          [showSearch]="cfgSearch(1)"
+          [showFilter]="false"
+          [showExcel]="cfgExcel(1)"
+          (searchChange)="productsGrid?.applyFilter($event)"
+          (excelClick)="productsGrid?.exportToExcel()"
+        ></app-grid-toolbar>
+
+        <app-grid #productsGrid
+          [gridId]="tabGridIds[1]"
+          (configLoaded)="pageConfigs[1] = $event"
+        ></app-grid>
+      </div>
+    </ng-template>
+  </mat-tab>
+
+</mat-tab-group>
