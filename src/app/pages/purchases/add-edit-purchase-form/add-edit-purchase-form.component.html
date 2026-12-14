@@ -1,9 +1,82 @@
 <h2 class="dialog-title">
-  {{ isEdit ? 'Xaridni tahrirlash' : 'Yangi xarid' }}
+  {{ readOnly ? 'Xarid tafsilotlari' : (isEdit ? 'Xaridni tahrirlash' : 'Yangi xarid') }}
 </h2>
 
 <mat-dialog-content class="dialog-body">
-  <form [formGroup]="form" class="purchase-form">
+  <!-- ── FAQAT KO'RISH (DETAL) REJIMI ── -->
+  <div *ngIf="readOnly && purchase" class="purchase-form">
+    <div class="two-panel">
+
+      <div class="panel panel--left">
+        <div class="panel-header">Korxona</div>
+
+        <div class="detail-list">
+          <div class="detail-item">
+            <span class="detail-label">Korxona nomi</span>
+            <span class="detail-value">{{ purchase.supplier?.legalName || purchase.supplier?.brandName || '—' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">To'lov turi</span>
+            <span class="detail-value">{{ purchase.paymentType?.name || '—' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Logistika nomi</span>
+            <span class="detail-value">{{ purchase.deliveryType?.name || '—' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Transport xarajati</span>
+            <span class="detail-value">{{ purchase.transportExpenses != null ? (purchase.transportExpenses | number:'1.0-2') : '—' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Bojxona xarajati</span>
+            <span class="detail-value">{{ purchase.customsExpenses != null ? (purchase.customsExpenses | number:'1.0-2') : '—' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="purchase.createdOn">
+            <span class="detail-label">Sana</span>
+            <span class="detail-value">{{ purchase.createdOn | date:'dd.MM.yyyy HH:mm' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel--right">
+        <div class="panel-header">Mahsulot</div>
+
+        <div class="items-table">
+          <div class="items-head items-head--readonly">
+            <span class="col-product">Mahsulot nomi</span>
+            <span class="col-price">Narxi</span>
+            <span class="col-currency">Valyuta</span>
+            <span class="col-qty">Miqdori</span>
+            <span class="col-total">Umumiy miqdor</span>
+          </div>
+
+          <div *ngFor="let item of detailItems" class="items-row items-row--readonly">
+            <span class="detail-cell">{{ item.productName }}</span>
+            <span class="detail-cell detail-cell--num">{{ item.price | number:'1.0-2' }}</span>
+            <span class="detail-cell">{{ item.currencyName }}</span>
+            <span class="detail-cell detail-cell--num">{{ item.amount | number:'1.0-3' }}</span>
+            <span class="detail-cell detail-cell--num detail-cell--strong">{{ item.total | number:'1.0-2' }}</span>
+          </div>
+
+          <div *ngIf="!detailItems.length" class="detail-empty">
+            Mahsulotlar kiritilmagan
+          </div>
+
+          <div class="items-footer items-footer--readonly">
+            <span class="footer-label">Jami</span>
+            <span class="col-price footer-val">—</span>
+            <span class="col-currency footer-val">—</span>
+            <span class="col-qty footer-val">{{ detailGrandQty | number:'1.0-3' }}</span>
+            <span class="col-total footer-val">{{ detailGrandTotal | number:'1.0-2' }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── QO'SHISH / TAHRIRLASH REJIMI ── -->
+  <form *ngIf="!readOnly" [formGroup]="form" class="purchase-form">
 
     <div class="two-panel">
 
@@ -36,14 +109,6 @@
         </mat-form-field>
 
         <mat-form-field appearance="outline">
-          <mat-label>Valyuta</mat-label>
-          <mat-select formControlName="currencyId">
-            <mat-option [value]="null">— Tanlanmagan —</mat-option>
-            <mat-option *ngFor="let c of currencies" [value]="c.id">{{ c.name }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
           <mat-label>Transport xarajati</mat-label>
           <input matInput type="number" formControlName="transportExpenses" placeholder="0.00">
           <mat-error *ngIf="form.get('transportExpenses')?.hasError('min')">0 dan kichik bo'lmaydi</mat-error>
@@ -70,6 +135,7 @@
           <div class="items-head">
             <span class="col-product">Mahsulot nomi</span>
             <span class="col-price">Narxi</span>
+            <span class="col-currency">Valyuta</span>
             <span class="col-qty">Miqdori</span>
             <span class="col-total">Umumiy miqdor</span>
             <span class="col-actions"></span>
@@ -90,6 +156,13 @@
               <mat-form-field appearance="outline" class="col-price">
                 <input matInput type="number" formControlName="price" placeholder="0.00">
                 <mat-error *ngIf="g.get('price')?.hasError('required')">Majburiy</mat-error>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col-currency">
+                <mat-select formControlName="currencyId" placeholder="Tanlang">
+                  <mat-option [value]="null">—</mat-option>
+                  <mat-option *ngFor="let c of currencies" [value]="c.id">{{ c.name }}</mat-option>
+                </mat-select>
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="col-qty">
@@ -119,6 +192,7 @@
           <div class="items-footer">
             <span class="footer-label">Jami</span>
             <span class="col-price footer-val">—</span>
+            <span class="col-currency footer-val">—</span>
             <span class="col-qty footer-val">{{ grandQty | number:'1.0-3' }}</span>
             <span class="col-total footer-val">{{ grandTotal | number:'1.0-2' }}</span>
             <span class="col-actions"></span>
@@ -131,8 +205,11 @@
 </mat-dialog-content>
 
 <mat-dialog-actions class="dialog-actions">
-  <button mat-stroked-button (click)="cancel()">Bekor qilish</button>
-  <button mat-raised-button color="primary" (click)="submit()">
-    {{ isEdit ? 'Saqlash' : 'Qo\'shish' }}
-  </button>
+  <button *ngIf="readOnly" mat-stroked-button (click)="cancel()">Yopish</button>
+  <ng-container *ngIf="!readOnly">
+    <button mat-stroked-button (click)="cancel()">Bekor qilish</button>
+    <button mat-raised-button color="primary" (click)="submit()">
+      {{ isEdit ? 'Saqlash' : 'Qo\'shish' }}
+    </button>
+  </ng-container>
 </mat-dialog-actions>

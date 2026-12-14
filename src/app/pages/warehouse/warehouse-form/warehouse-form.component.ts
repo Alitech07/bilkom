@@ -34,8 +34,21 @@ export class WarehouseFormComponent implements OnInit {
   itemsFilter:  Record<string, number> | null = null;
   rejecting = false;
   addingPurchase = false;
+  private onWarehouseUpdated?: () => void;
 
   readonly measures = ['kg', 'g', 'tonna', 'litr', 'ml', 'dona', 'm³'];
+
+  readonly statusLabels: Record<string, string> = {
+    PENDING:   'Kutilmoqda',
+    APPROVED:  'Qo\'shilgan',
+    REJECTED:  'Qaytarilgan',
+    DELIVERED: 'Yetkazilgan',
+    CANCELLED: 'Bekor qilingan',
+  };
+
+  readonly showPurchaseActions = (row: Record<string, any>): boolean => {
+    return row['status'] === 'PENDING';
+  };
 
   constructor(
     private fb: FormBuilder,
@@ -49,6 +62,7 @@ export class WarehouseFormComponent implements OnInit {
   ) {
     this.purchaseMode = !!data?.['purchaseMode'];
     this.isEdit = !!data && !data['purchaseMode'];
+    this.onWarehouseUpdated = data?.['onWarehouseUpdated'];
 
     this.form = this.fb.group({
       purchaseId:   [data?.['purchase_id'] ?? null],
@@ -86,6 +100,7 @@ export class WarehouseFormComponent implements OnInit {
   }
 
   onAddPurchase(row: Record<string, any>): void {
+    if (this.addingPurchase || this.rejecting) return;
     const purchaseId = row['purchase_id'];
     if (!purchaseId) { this.toast.error('Xarid ID topilmadi'); return; }
     this.addingPurchase = true;
@@ -96,6 +111,7 @@ export class WarehouseFormComponent implements OnInit {
         if (res.success) {
           this.selectedRow = null;
           this.itemsFilter = null;
+          this.onWarehouseUpdated?.();
           this.purchaseGrid?.load();
         }
       },
@@ -107,17 +123,22 @@ export class WarehouseFormComponent implements OnInit {
   }
 
   onRejectPurchase(row: Record<string, any>): void {
+    if (this.addingPurchase || this.rejecting) return;
+    const purchaseId = row['purchase_id'];
+    if (!purchaseId) { this.toast.error('Xarid ID topilmadi'); return; }
     this.rejecting = true;
-    this.purchaseService.reject(row['purchase_id']).subscribe({
+    this.purchaseService.reject(purchaseId).subscribe({
       next: res => {
         this.toast.showResult(res);
         this.rejecting = false;
-        if (this.selectedRow?.['purchase_id'] === row['purchase_id']) {
-          this.selectedRow = null;
-          this.itemsFilter = null;
-          this.form.get('purchaseId')!.setValue(null);
+        if (res.success) {
+          if (this.selectedRow?.['purchase_id'] === purchaseId) {
+            this.selectedRow = null;
+            this.itemsFilter = null;
+            this.form.get('purchaseId')!.setValue(null);
+          }
+          this.purchaseGrid?.load();
         }
-        this.purchaseGrid?.load();
       },
       error: () => {
         this.toast.error('Xato yuz berdi');

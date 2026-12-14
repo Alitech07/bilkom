@@ -39,7 +39,7 @@ export class WarehouseComponent {
 
   private openForm(data: Record<string, any> | null, width = '560px'): void {
     this.dialog.open(WarehouseFormComponent, {
-      data, width, disableClose: true,
+      data, width, maxWidth: '96vw', disableClose: true,
     }).afterClosed().subscribe((result: WarehouseFormResult | undefined) => {
       if (!result) return;
       const req = result.id
@@ -55,11 +55,12 @@ export class WarehouseComponent {
     });
   }
 
-  openAdd(): void    { this.openForm({ purchaseMode: true }, '900px'); }
+  openAdd(): void    { this.openForm({ purchaseMode: true, onWarehouseUpdated: () => this.grids[0]?.load() }, '1240px'); }
   openAddNew(): void { this.openForm(null); }
 
   onEdit(row: Record<string, any>): void {
-    this.openForm({ ...row, purchaseMode: !!row['purchase_id'] });
+    const purchaseMode = !!row['purchase_id'];
+    this.openForm({ ...row, purchaseMode }, purchaseMode ? '1240px' : '560px');
   }
 
   onDelete(row: Record<string, any>): void {

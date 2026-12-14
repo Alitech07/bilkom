@@ -34,10 +34,13 @@ export class GridComponent implements OnChanges {
   @Input() deleteLabel?: string;
   @Input() filter: Record<string, string | number> | null = null;
   @Input() clickableRows = false;
+  @Input() rowActionsVisible?: (row: Record<string, any>) => boolean;
+  @Input() badgeLabels?: Record<string, string>;
   @Output() editClick    = new EventEmitter<Record<string, any>>();
   @Output() deleteClick  = new EventEmitter<Record<string, any>>();
   @Output() fileClick    = new EventEmitter<Record<string, any>>();
   @Output() rowClick     = new EventEmitter<Record<string, any>>();
+  @Output() rowDblClick  = new EventEmitter<Record<string, any>>();
   @Output() configLoaded = new EventEmitter<GridPage>();
 
   gridPage: GridPage | null = null;
@@ -69,6 +72,10 @@ export class GridComponent implements OnChanges {
     return this.canEdit || this.canDelete || this.showFileBtnColumn;
   }
 
+  showRowActions(row: Record<string, any>): boolean {
+    return !this.rowActionsVisible || this.rowActionsVisible(row);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['externalConfig'] && this.externalConfig) {
       this.loading = false;
@@ -80,10 +87,19 @@ export class GridComponent implements OnChanges {
     }
   }
 
+  get hasRowDblClick(): boolean {
+    return this.rowDblClick.observed;
+  }
+
   onRowClick(row: Record<string, any>): void {
     if (!this.clickableRows) return;
     this.activeRow = row;
     this.rowClick.emit(row);
+  }
+
+  onRowDblClick(row: Record<string, any>): void {
+    if (!this.hasRowDblClick) return;
+    this.rowDblClick.emit(row);
   }
 
   load(): void {
@@ -245,6 +261,10 @@ export class GridComponent implements OnChanges {
   badgeClass(col: GridColumn, value: string): string {
     const color = col.badgeMap?.[value] ?? 'gray';
     return `badge--${color}`;
+  }
+
+  badgeLabel(value: string): string {
+    return this.badgeLabels?.[value] ?? value;
   }
 
   formatNumber(value: any): string {

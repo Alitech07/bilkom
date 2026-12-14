@@ -3,7 +3,7 @@ import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ToastService } from '../../../services/toast.service';
 import { SupplierService, Supplier } from '../../../services/supplier.service';
-import { PurchaseService, PurchaseDto } from '../../../services/purchase.service';
+import { Purchase, PurchaseService, PurchaseDto } from '../../../services/purchase.service';
 import { ProductService, Product } from '../../../services/product.service';
 import { SettingsItem, SettingsService } from '../../../services/settings.service';
 
@@ -20,6 +20,8 @@ export interface PurchaseFormResult {
 })
 export class AddEditPurchaseFormComponent implements OnInit {
   isEdit: boolean;
+  readOnly: boolean;
+  purchase: Purchase | null;
   form: FormGroup;
   suppliers: Supplier[] = [];
   products: Product[] = [];
@@ -42,21 +44,34 @@ export class AddEditPurchaseFormComponent implements OnInit {
     private dialogRef: MatDialogRef<AddEditPurchaseFormComponent>,
     @Inject(MAT_DIALOG_DATA) public data: Record<string, any> | null
   ) {
-    this.isEdit = !!(data?.['purchase_id'] ?? data?.['id']);
+    const purchase: Purchase | null = data?.['purchase'] ?? null;
+    this.purchase = purchase;
+    this.readOnly = !!data?.['readOnly'];
+    this.isEdit = !!(purchase?.id ?? data?.['purchase_id'] ?? data?.['id']);
     this.onSaved = data?.['onSaved'];
 
-    const existingItems: any[] = data?.['items'] ?? [];
+    const existingItems: any[] = purchase?.items?.length
+      ? purchase.items
+      : (data?.['items']?.length
+          ? data['items']
+          : (purchase?.product
+              ? [{ product: purchase.product, price: purchase.price, amount: purchase.amount, currency: purchase.currency }]
+              : []));
 
     this.form = this.fb.group({
-      supplierId:        [data?.['supplier']?.['id'] ?? null, Validators.required],
-      deliveryTypeId:    [data?.['delivery_type']?.['id'] ?? null],
-      paymentTypeId:     [data?.['payment_type']?.['id'] ?? null],
-      currencyId:        [data?.['currency']?.['id'] ?? null],
-      transportExpenses: [data?.['transport_expenses'] ?? null, Validators.min(0)],
-      customsExpenses:   [data?.['customs_expenses'] ?? null, Validators.min(0)],
+      supplierId:        [purchase?.supplier?.id ?? data?.['supplier']?.['id'] ?? null, Validators.required],
+      deliveryTypeId:    [purchase?.deliveryType?.id ?? data?.['delivery_type']?.['id'] ?? null],
+      paymentTypeId:     [purchase?.paymentType?.id ?? data?.['payment_type']?.['id'] ?? null],
+      transportExpenses: [purchase?.transportExpenses ?? data?.['transport_expenses'] ?? null, Validators.min(0)],
+      customsExpenses:   [purchase?.customsExpenses ?? data?.['customs_expenses'] ?? null, Validators.min(0)],
       items: this.fb.array(
         existingItems.length
-          ? existingItems.map(i => this.buildItem(i.product?.id, i.price, i.amount))
+          ? existingItems.map(i => this.buildItem(
+              i.product?.id ?? null,
+              i.price ?? null,
+              i.amount ?? null,
+              i.currency?.id ?? i.currencyId ?? purchase?.currency?.id ?? null
+            ))
           : [this.buildItem()]
       ),
     });
@@ -66,11 +81,12 @@ export class AddEditPurchaseFormComponent implements OnInit {
     return this.form.get('items') as FormArray;
   }
 
-  buildItem(productId: any = null, price: any = null, amount: any = null): FormGroup {
+  buildItem(productId: any = null, price: any = null, amount: any = null, currencyId: any = null): FormGroup {
     return this.fb.group({
-      productId: [productId, Validators.required],
-      price:     [price,     [Validators.required, Validators.min(0)]],
-      amount:    [amount,    Validators.min(0)],
+      productId:  [productId,  Validators.required],
+      price:      [price,      [Validators.required, Validators.min(0)]],
+      currencyId: [currencyId],
+      amount:     [amount,     Validators.min(0)],
     });
   }
 
@@ -97,12 +113,89 @@ export class AddEditPurchaseFormComponent implements OnInit {
     return this.items.controls.reduce((sum, g) => sum + +(g.get('amount')?.value ?? 0), 0);
   }
 
+  get detailItems(): { productName: string; price: number; currencyName: string; amount: number; total: number }[] {
+    if (!this.purchase) return [];
+    if (this.purchase.items?.length) {
+      return this.purchase.items.map(i => {
+        const price = Number(i.price ?? 0);
+        const amount = Number(i.amount ?? 0);
+        return {
+          productName:  i.product?.productName ?? '—',
+          price,
+          currencyName: i.currency?.name ?? this.purchase?.currency?.name ?? '—',
+          amount,
+          total:        price * amount,
+        };
+      });
+    }
+    if (this.purchase.product) {
+      const price = Number(this.purchase.price ?? 0);
+      const amount = Number(this.purchase.amount ?? 0);
+      return [{
+        productName:  this.purchase.product.productName ?? '—',
+        price,
+        currencyName: this.purchase.currency?.name ?? '—',
+        amount,
+        total:        price * amount,
+      }];
+    }
+    return [];
+  }
+
+  get detailGrandQty(): number {
+    return this.detailItems.reduce((sum, i) => sum + i.amount, 0);
+  }
+
+  get detailGrandTotal(): number {
+    return this.detailItems.reduce((sum, i) => sum + i.total, 0);
+  }
+
   ngOnInit(): void {
-    this.supplierService.getAll().subscribe({ next: s => this.suppliers = s.filter(x => x.isActive === 'A') });
+    if (this.readOnly && this.purchase) return;
+
+    this.supplierService.getAll().subscribe({
+      next: s => {
+        const active = s.filter(x => x.isActive === 'A');
+        const current = this.purchase?.supplier;
+        if (current && !active.some(x => x.id === current.id)) {
+          const found = s.find(x => x.id === current.id);
+          if (found) active.unshift(found);
+        }
+        this.suppliers = active;
+      },
+    });
     this.productService.getAll().subscribe({ next: p => this.products = p });
     this.settingsService.getPaymentTypes().subscribe({ next: l => this.paymentTypes = l });
     this.settingsService.getDeliveryTypes().subscribe({ next: l => this.deliveryTypes = l });
     this.settingsService.getCurrencies().subscribe({ next: l => this.currencies = l });
+
+    const existingId = this.purchase?.id ?? this.data?.['purchase_id'] ?? this.data?.['id'];
+    if (this.isEdit && existingId && !this.purchase && !(this.data?.['items']?.length)) {
+      this.purchaseService.getById(existingId).subscribe({
+        next: p => {
+          if (!p) return;
+          this.purchase = p;
+          this.form.patchValue({
+            supplierId:        p.supplier?.id ?? null,
+            deliveryTypeId:    p.deliveryType?.id ?? null,
+            paymentTypeId:     p.paymentType?.id ?? null,
+            transportExpenses: p.transportExpenses ?? null,
+            customsExpenses:   p.customsExpenses ?? null,
+          });
+          if (p.items?.length) {
+            this.items.clear();
+            p.items.forEach(i =>
+              this.items.push(this.buildItem(
+                i.product?.id ?? null,
+                i.price ?? null,
+                i.amount ?? null,
+                i.currency?.id ?? p.currency?.id ?? null
+              ))
+            );
+          }
+        },
+      });
+    }
   }
 
   productName(id: number): string {
@@ -129,10 +222,16 @@ export class AddEditPurchaseFormComponent implements OnInit {
       supplierId:        v.supplierId,
       deliveryTypeId:    v.deliveryTypeId ?? undefined,
       paymentTypeId:     v.paymentTypeId ?? undefined,
-      currencyId:        v.currencyId ?? undefined,
       transportExpenses: v.transportExpenses ?? undefined,
       customsExpenses:   v.customsExpenses ?? undefined,
-      items:             (v.items as any[]).filter(i => i.productId != null),
+      items:             (v.items as any[])
+        .filter(i => i.productId != null)
+        .map(i => ({
+          productId:  i.productId,
+          price:      i.price,
+          amount:     i.amount ?? undefined,
+          currencyId: i.currencyId ?? undefined,
+        })),
     };
   }
 
@@ -142,7 +241,7 @@ export class AddEditPurchaseFormComponent implements OnInit {
 
     this.saving = true;
     const dto = this.buildDto();
-    const existingId = this.savedId ?? (this.data?.['purchase_id'] ?? this.data?.['id']);
+    const existingId = this.savedId ?? this.purchase?.id ?? this.data?.['purchase_id'] ?? this.data?.['id'];
 
     if (existingId) {
       this.purchaseService.edit(existingId, dto).subscribe({
@@ -169,7 +268,7 @@ export class AddEditPurchaseFormComponent implements OnInit {
 
   submit(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
-    const existingId = this.data?.['purchase_id'] ?? this.data?.['id'];
+    const existingId = this.purchase?.id ?? this.data?.['purchase_id'] ?? this.data?.['id'];
     const result: PurchaseFormResult = {
       id: this.savedId ?? existingId,
       dto: this.buildDto(),

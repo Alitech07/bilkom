@@ -35,6 +35,7 @@
         (editClick)="onEdit($event)"
         (deleteClick)="onDelete($event)"
         (fileClick)="onFileClick($event)"
+        (rowDblClick)="onViewDetail($event)"
       ></app-grid>
     </div>
   </mat-tab>
@@ -55,6 +56,7 @@
         [gridId]="productGridId"
         [showActions]="false"
         (configLoaded)="productPageConfig = $event"
+        (rowDblClick)="onViewDetail($event)"
       ></app-grid>
     </div>
   </mat-tab>

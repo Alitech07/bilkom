@@ -19,12 +19,14 @@ export interface PurchaseItem {
   product: PurchaseProduct;
   price: number;
   amount?: number;
+  currency?: PurchaseSettingsItem | null;
 }
 
 export interface PurchaseItemDto {
   productId: number;
   price: number;
   amount?: number;
+  currencyId?: number;
 }
 
 export interface PurchaseSettingsItem {
@@ -35,16 +37,20 @@ export interface PurchaseSettingsItem {
 export interface Purchase {
   id: number;
   items: PurchaseItem[];
+  product?: PurchaseProduct | null;
+  price?: number;
+  amount?: number;
   brand: string;
   country: string;
-  deliveryType: PurchaseSettingsItem;
-  paymentType: PurchaseSettingsItem;
-  currency: PurchaseSettingsItem;
+  deliveryType?: PurchaseSettingsItem | null;
+  paymentType?: PurchaseSettingsItem | null;
+  currency?: PurchaseSettingsItem | null;
   transportExpenses?: number;
   customsExpenses?: number;
   status: string;
   state: string;
   supplier: PurchaseSupplier;
+  createdOn?: string;
 }
 
 export interface PurchaseDto {
@@ -79,6 +85,12 @@ export class PurchaseService {
     );
   }
 
+  getById(id: number): Observable<Purchase> {
+    return this.http.get<ApiResult<Purchase>>(`${this.base}/${id}`).pipe(
+      map(res => res.object)
+    );
+  }
+
   add(dto: PurchaseDto): Observable<ApiResult<null>> {
     return this.http.post<ApiResult<null>>(`${this.base}/add`, dto);
   }
@@ -98,7 +110,7 @@ export class PurchaseService {
   }
 
   reject(id: number): Observable<ApiResult<null>> {
-    return this.http.put<ApiResult<null>>(`${this.base}/edit/${id}`, { state: 'INACTIVE' });
+    return this.http.put<ApiResult<null>>(`${this.base}/reject/${id}`, {});
   }
 
   uploadCertificate(file: File): Observable<string> {

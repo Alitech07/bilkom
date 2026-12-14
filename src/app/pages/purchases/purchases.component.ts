@@ -47,7 +47,7 @@ export class PurchasesComponent {
   openAdd(): void {
     this.dialog.open(AddEditPurchaseFormComponent, {
       data: { onSaved: () => this.reload() },
-      width: '960px', maxWidth: '98vw', disableClose: true,
+      width: '1060px', maxWidth: '98vw', disableClose: true,
     }).afterClosed().subscribe((result: PurchaseFormResult | undefined) => {
       if (!result) return;
       if (result.alreadySaved && result.id) {
@@ -69,20 +69,51 @@ export class PurchasesComponent {
   }
 
   onEdit(row: Record<string, any>): void {
-    this.dialog.open(AddEditPurchaseFormComponent, {
-      data: { ...row, onSaved: () => this.reload() },
-      width: '960px', maxWidth: '98vw', disableClose: true,
-    }).afterClosed().subscribe((result: PurchaseFormResult | undefined) => {
-      if (!result) return;
-      const id = result.id;
-      if (!id) return;
-      this.purchaseService.edit(id, result.dto).subscribe({
-        next: (res) => {
-          this.toast.showResult(res);
-          this.reload();
-        },
-        error: () => this.toast.error('Xato yuz berdi'),
-      });
+    const id = row['purchase_id'] ?? row['id'];
+    if (!id) {
+      this.toast.error('Xarid ID topilmadi');
+      return;
+    }
+    this.purchaseService.getById(id).subscribe({
+      next: (purchase) => {
+        if (!purchase) {
+          this.toast.error('Xarid ma\'lumotlari topilmadi');
+          return;
+        }
+        this.dialog.open(AddEditPurchaseFormComponent, {
+          data: { purchase, onSaved: () => this.reload() },
+          width: '1060px', maxWidth: '98vw', disableClose: true,
+        }).afterClosed().subscribe((result: PurchaseFormResult | undefined) => {
+          if (!result) return;
+          const targetId = result.id ?? id;
+          this.purchaseService.edit(targetId, result.dto).subscribe({
+            next: (res) => {
+              this.toast.showResult(res);
+              this.reload();
+            },
+            error: () => this.toast.error('Xato yuz berdi'),
+          });
+        });
+      },
+      error: () => this.toast.error('Xarid ma\'lumotlarini yuklashda xato'),
+    });
+  }
+
+  onViewDetail(row: Record<string, any>): void {
+    const id = row['purchase_id'] ?? row['id'];
+    if (!id) return;
+    this.purchaseService.getById(id).subscribe({
+      next: (purchase) => {
+        if (!purchase) {
+          this.toast.error('Xarid ma\'lumotlari topilmadi');
+          return;
+        }
+        this.dialog.open(AddEditPurchaseFormComponent, {
+          data: { purchase, readOnly: true },
+          width: '1060px', maxWidth: '98vw',
+        });
+      },
+      error: () => this.toast.error('Xarid ma\'lumotlarini yuklashda xato'),
     });
   }
 
