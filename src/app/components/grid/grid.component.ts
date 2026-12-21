@@ -140,21 +140,27 @@ export class GridComponent implements OnChanges {
   }
 
   exportToExcel(): void {
-    if (!this.gridPage) return;
-    const cols = this.gridPage.gridColumns.filter(c => c.exportable);
+    const cols = this.gridPage
+      ? this.gridPage.gridColumns.filter(c => c.exportable)
+      : (this.externalConfig?.columns ?? []).filter(c => c.exportable !== false);
     if (!cols.length) return;
 
-    const rows = this.gridPage.data.map(row =>
+    const source = this.gridPage ? this.gridPage.data : this.sortedData;
+    const rows = source.map(row =>
       cols.reduce((acc, col) => {
-        acc[col.label] = row[col.key];
+        const val = row[col.key];
+        acc[col.label] = col.type === 'badge' ? this.badgeLabel(String(val ?? '')) : val;
         return acc;
-      }, {} as Record<string, any>)
+      }, {} as Record<string, unknown>)
     );
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Ma\'lumotlar');
-    XLSX.writeFile(wb, `export_${this.gridId}_${Date.now()}.xlsx`);
+    const name = this.gridId != null
+      ? `export_${this.gridId}`
+      : (this.externalConfig?.title ?? 'export').toLowerCase().replace(/\s+/g, '_');
+    XLSX.writeFile(wb, `${name}_${Date.now()}.xlsx`);
   }
 
   get activeColumns(): GridColumn[] {
@@ -267,8 +273,9 @@ export class GridComponent implements OnChanges {
     return this.badgeLabels?.[value] ?? value;
   }
 
-  formatNumber(value: any): string {
+  formatNumber(value: unknown): string {
+    if (value == null || value === '') return '';
     const n = Number(value);
-    return isNaN(n) ? value : n.toLocaleString('uz-UZ');
+    return isNaN(n) ? String(value) : n.toLocaleString('uz-UZ');
   }
 }

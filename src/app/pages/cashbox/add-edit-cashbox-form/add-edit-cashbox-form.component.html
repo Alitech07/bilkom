@@ -1,0 +1,353 @@
+<div class="dialog-head">
+  <div>
+    <h2 class="dialog-title">
+      {{ readOnly ? 'Kassa amali tafsilotlari' : (isEdit ? 'Kassa amalini tahrirlash' : 'Yangi kassa amali') }}
+    </h2>
+    <p class="dialog-subtitle">To'lov, valyuta kursi va konvertatsiya hisobi</p>
+  </div>
+
+  <div *ngIf="!readOnly" class="type-pill">
+    <button type="button" class="type-pill__btn" [class.type-pill__btn--income]="selectedType === 'INCOME'" (click)="setType('INCOME')">
+      Kirim
+    </button>
+    <button type="button" class="type-pill__btn" [class.type-pill__btn--expense]="selectedType === 'EXPENSE'" (click)="setType('EXPENSE')">
+      Chiqim
+    </button>
+  </div>
+
+  <span *ngIf="readOnly && transaction" class="ro-type-badge"
+        [class.ro-type-badge--income]="transaction.type === 'INCOME'"
+        [class.ro-type-badge--expense]="transaction.type === 'EXPENSE'">
+    {{ typeLabels[transaction.type] }}
+  </span>
+</div>
+
+<mat-dialog-content class="dialog-body">
+  <form [formGroup]="form" class="cashbox-modal">
+    <div class="two-panel">
+
+      <!-- ── CHAP PANEL: Asosiy ma'lumotlar + Qarz / To'lov / Qoldiq ── -->
+      <div class="panel panel--left">
+        <div class="panel-header">Asosiy ma'lumotlar</div>
+
+        <ng-container *ngIf="!readOnly; else leftReadOnly">
+          <mat-form-field *ngIf="selectedCategory === 'CLIENT_PAYMENT'" appearance="outline">
+            <mat-label>Mijoz nomi</mat-label>
+            <mat-select formControlName="clientId" (selectionChange)="onClientChange($event.value)" placeholder="Mijozni tanlang">
+              <mat-option [value]="null">— Tanlanmagan —</mat-option>
+              <mat-option *ngFor="let c of clients" [value]="c.id">{{ c.clientName }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field *ngIf="selectedCategory === 'SUPPLIER_PAYMENT'" appearance="outline">
+            <mat-label>Yetkazib beruvchi</mat-label>
+            <mat-select formControlName="supplierId" placeholder="Yetkazib beruvchini tanlang">
+              <mat-option [value]="null">— Tanlanmagan —</mat-option>
+              <mat-option *ngFor="let s of suppliers" [value]="s.id">{{ s.legalName || s.brandName }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field *ngIf="selectedCategory === 'SALARY'" appearance="outline">
+            <mat-label>Xodim</mat-label>
+            <mat-select formControlName="employeeId" placeholder="Xodimni tanlang">
+              <mat-option [value]="null">— Tanlanmagan —</mat-option>
+              <mat-option *ngFor="let e of employees" [value]="e.id">{{ employeeFullName(e) }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Kategoriya</mat-label>
+            <mat-select formControlName="category" (selectionChange)="onCategoryChange($event.value)">
+              <mat-option *ngFor="let cat of availableCategories" [value]="cat">{{ categoryLabels[cat] }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Sana</mat-label>
+            <input matInput type="date" formControlName="transactionDate">
+            <mat-error *ngIf="form.get('transactionDate')?.hasError('required')">Majburiy maydon</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Valyuta kursi (1 USD)</mat-label>
+            <input matInput type="number" formControlName="exchangeRate" (input)="onMainRateChange()" placeholder="12 000">
+            <span matSuffix class="field-suffix">so'm</span>
+          </mat-form-field>
+        </ng-container>
+
+        <ng-template #leftReadOnly>
+          <div *ngIf="transaction" class="ro-meta-card">
+            <div class="ro-meta-row">
+              <span class="ro-meta-label">Kontragent</span>
+              <span class="ro-meta-val">{{ transaction.counterpartyName || '—' }}</span>
+            </div>
+            <div class="ro-meta-row">
+              <span class="ro-meta-label">Kategoriya</span>
+              <span class="ro-meta-val">{{ categoryLabels[transaction.category] }}</span>
+            </div>
+            <div class="ro-meta-row">
+              <span class="ro-meta-label">Sana</span>
+              <span class="ro-meta-val">{{ transaction.transactionDate | date:'dd.MM.yyyy' }}</span>
+            </div>
+            <div class="ro-meta-row">
+              <span class="ro-meta-label">Kurs</span>
+              <span class="ro-meta-val">{{ transaction.exchangeRate != null ? (transaction.exchangeRate | number:'1.0-0') + ' so\'m' : '—' }}</span>
+            </div>
+            <div class="ro-meta-row" *ngIf="transaction.createdByName">
+              <span class="ro-meta-label">Mas'ul</span>
+              <span class="ro-meta-val">{{ transaction.createdByName }}</span>
+            </div>
+          </div>
+        </ng-template>
+
+        <!-- ── 3 ta ixcham KPI karta (dastur uslubida) ── -->
+        <div class="kpi-stack">
+          <div class="kpi-card kpi-card--debt">
+            <div class="kpi-card__head">
+              <span class="kpi-card__dot"></span>
+              <span class="kpi-card__title">Qarz summasi</span>
+            </div>
+            <div class="kpi-card__cols">
+              <div class="kpi-metric">
+                <span class="kpi-metric__unit">UZS</span>
+                <span class="kpi-metric__val">{{ debtLoading ? '...' : (debtUzs | number:'1.0-0') }}</span>
+              </div>
+              <div class="kpi-metric">
+                <span class="kpi-metric__unit">USD</span>
+                <span class="kpi-metric__val">{{ debtLoading ? '...' : (debtUsd | number:'1.2-2') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-card--paid">
+            <div class="kpi-card__head">
+              <span class="kpi-card__dot"></span>
+              <span class="kpi-card__title">To'lov summasi</span>
+            </div>
+            <div class="kpi-card__cols">
+              <div class="kpi-metric">
+                <span class="kpi-metric__unit">UZS</span>
+                <span class="kpi-metric__val">{{ paidUzs | number:'1.0-0' }}</span>
+              </div>
+              <div class="kpi-metric">
+                <span class="kpi-metric__unit">USD</span>
+                <span class="kpi-metric__val">{{ paidUsd | number:'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-card--rem">
+            <div class="kpi-card__head">
+              <span class="kpi-card__dot"></span>
+              <span class="kpi-card__title">Joriy qarzi</span>
+            </div>
+            <div class="kpi-card__cols">
+              <div class="kpi-metric">
+                <span class="kpi-metric__unit">UZS</span>
+                <span class="kpi-metric__val">{{ currentDebtUzs | number:'1.0-0' }}</span>
+              </div>
+              <div class="kpi-metric">
+                <span class="kpi-metric__unit">USD</span>
+                <span class="kpi-metric__val">{{ currentDebtUsd | number:'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── O'NG PANEL: To'lov + Konvertatsiya + Izoh ── -->
+      <div class="panel panel--right">
+
+        <!-- 1. TO'LOV BO'LIMI -->
+        <div class="section-card">
+          <div class="section-card__head">
+            <div class="section-card__title">
+              <span class="accent-dot accent-dot--green"></span>
+              To'lov
+            </div>
+            <span *ngIf="!readOnly && totalUzsInput > 0" class="section-pill">
+              Jami so'm: <strong>{{ totalUzsInput | number:'1.0-0' }}</strong>
+            </span>
+          </div>
+
+          <div *ngIf="!readOnly" class="payment-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Naqd so'm</mat-label>
+              <input matInput type="number" formControlName="cashUzs" placeholder="0" step="1000">
+              <span matSuffix class="field-suffix">UZS</span>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Naqd USD</mat-label>
+              <input matInput type="number" formControlName="cashUsd" placeholder="0.00" step="0.01">
+              <span matSuffix class="field-suffix">USD</span>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Perechisleniya</mat-label>
+              <input matInput type="number" formControlName="transferUzs" placeholder="0" step="1000">
+              <span matSuffix class="field-suffix">UZS</span>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Perechisleniya kimdan</mat-label>
+              <input matInput formControlName="transferFrom" placeholder='Masalan: "Qurilish Savdo" MChJ'>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Karta</mat-label>
+              <input matInput type="number" formControlName="cardUzs" placeholder="0" step="1000">
+              <span matSuffix class="field-suffix">UZS</span>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Karta turi</mat-label>
+              <mat-select formControlName="cardType" placeholder="Tanlang">
+                <mat-option [value]="null">— Tanlanmagan —</mat-option>
+                <mat-option *ngFor="let ct of cardTypes" [value]="ct">{{ ct }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div *ngIf="readOnly && transaction" class="ro-pay-grid">
+            <div class="ro-cell">
+              <span class="ro-cell__label">Naqd so'm</span>
+              <span class="ro-cell__val">{{ transaction.cashUzs != null ? (transaction.cashUzs | number:'1.0-0') + ' UZS' : '—' }}</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-cell__label">Naqd USD</span>
+              <span class="ro-cell__val">{{ transaction.cashUsd != null ? (transaction.cashUsd | number:'1.2-2') + ' USD' : '—' }}</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-cell__label">Perechisleniya</span>
+              <span class="ro-cell__val">{{ transaction.transferUzs != null ? (transaction.transferUzs | number:'1.0-0') + ' UZS' : '—' }}</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-cell__label">Perechisleniya kimdan</span>
+              <span class="ro-cell__val">{{ transaction.transferFrom || '—' }}</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-cell__label">Karta</span>
+              <span class="ro-cell__val">{{ transaction.cardUzs != null ? (transaction.cardUzs | number:'1.0-0') + ' UZS' : '—' }}</span>
+            </div>
+            <div class="ro-cell">
+              <span class="ro-cell__label">Karta turi</span>
+              <span class="ro-cell__val">{{ transaction.cardType || '—' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. KONVERTATSIYA BO'LIMI -->
+        <div class="section-card">
+          <div class="section-card__head">
+            <div class="section-card__title">
+              <span class="accent-dot accent-dot--blue"></span>
+              Konvertatsiya (UZS → USD)
+            </div>
+            <button *ngIf="!readOnly" mat-stroked-button color="primary" type="button" class="add-row-btn" (click)="addConversionRow()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Qator qo'shish
+            </button>
+          </div>
+
+          <div class="conv-table">
+            <div class="conv-head" [class.conv-head--ro]="readOnly">
+              <span>Manba</span>
+              <span>Summa (so'm)</span>
+              <span>Kurs</span>
+              <span class="align-right">Natija (USD)</span>
+              <span *ngIf="!readOnly"></span>
+            </div>
+
+            <ng-container *ngIf="!readOnly">
+              <div formArrayName="conversions">
+                <div *ngFor="let grp of conversions.controls; let i = index"
+                     [formGroupName]="i"
+                     class="conv-row">
+                  <mat-form-field appearance="outline" class="conv-field">
+                    <mat-select formControlName="sourceType">
+                      <mat-option *ngFor="let s of conversionSources" [value]="s">{{ s }}</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="conv-field">
+                    <input matInput type="number" formControlName="amountUzs" placeholder="0" step="1000">
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="conv-field">
+                    <input matInput type="number" formControlName="exchangeRate" placeholder="12000">
+                  </mat-form-field>
+
+                  <div class="conv-result">
+                    {{ conversionResultUsd(i) > 0 ? ((conversionResultUsd(i) | number:'1.2-2') + ' USD') : '—' }}
+                  </div>
+
+                  <button mat-icon-button type="button" class="remove-btn" (click)="removeConversionRow(i)" matTooltip="O'chirish">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="conv-footer">
+                <span class="conv-footer__label">Jami konvertatsiya</span>
+                <span class="conv-footer__val">{{ totalConvertedUzs | number:'1.0-0' }} so'm</span>
+                <span></span>
+                <span class="conv-footer__usd">{{ totalConvertedUsd | number:'1.2-2' }} USD</span>
+                <span></span>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="readOnly && transaction">
+              <div *ngFor="let c of transaction.conversions ?? []" class="conv-row conv-row--ro">
+                <span class="conv-ro-text">{{ c.sourceType }}</span>
+                <span class="conv-ro-num">{{ c.amountUzs | number:'1.0-0' }}</span>
+                <span class="conv-ro-num">{{ c.exchangeRate | number:'1.0-0' }}</span>
+                <span class="conv-result">{{ c.resultUsd | number:'1.2-2' }} USD</span>
+              </div>
+              <div *ngIf="!(transaction.conversions?.length)" class="conv-empty">
+                Konvertatsiya kiritilmagan
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Validatsiya xabarlari -->
+        <div *ngIf="!readOnly && form.touched && missingAmountError" class="alert-warn">
+          Kamida bitta to'lov summasini kiriting (Naqd so'm, USD, Perechisleniya yoki Karta)
+        </div>
+        <div *ngIf="!readOnly && conversionExceedsUzsError" class="alert-warn">
+          Konvertatsiya summasi ({{ totalConvertedUzs | number:'1.0-0' }} so'm) jami so'm to'lovidan ({{ totalUzsInput | number:'1.0-0' }} so'm) oshib ketdi
+        </div>
+        <div *ngIf="!readOnly && form.touched && missingConversionRateError" class="alert-warn">
+          Konvertatsiya qatori uchun valyuta kursini kiriting
+        </div>
+
+        <!-- 3. IZOH -->
+        <mat-form-field *ngIf="!readOnly" appearance="outline" class="note-field">
+          <mat-label>Izoh (ixtiyoriy)</mat-label>
+          <input matInput formControlName="description" placeholder="Qo'shimcha ma'lumot...">
+        </mat-form-field>
+
+        <div *ngIf="readOnly && transaction?.description" class="ro-note">
+          <span class="ro-meta-label">Izoh</span>
+          <span class="ro-meta-val">{{ transaction?.description }}</span>
+        </div>
+
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions class="dialog-actions">
+  <button *ngIf="readOnly" mat-stroked-button (click)="cancel()">Yopish</button>
+  <ng-container *ngIf="!readOnly">
+    <button mat-stroked-button (click)="cancel()">Bekor qilish</button>
+    <button mat-raised-button color="primary" (click)="submit()">
+      {{ isEdit ? 'Saqlash' : 'Qo\'shish' }}
+    </button>
+  </ng-container>
+</mat-dialog-actions>

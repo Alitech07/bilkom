@@ -12,8 +12,8 @@ import { WarehouseFormComponent, WarehouseFormResult } from './warehouse-form/wa
   styleUrls: ['./warehouse.component.scss']
 })
 export class WarehouseComponent {
-  // gridId 3 = Ombor; 14,16,17,18 = qolgan tablar (DB da sozlanadi)
-  readonly tabGridIds = [3, 16, 17, 18, 19];
+  // 16 = Joriy qoldiq, 17 = Kirim, 18 = Chiqim, 19 = Qaytarilgan (DB da sozlanadi)
+  readonly tabGridIds = [16, 17, 18, 19];
 
   activeTab = 0;
 
@@ -22,10 +22,9 @@ export class WarehouseComponent {
   @ViewChild('g1') g1?: GridComponent;
   @ViewChild('g2') g2?: GridComponent;
   @ViewChild('g3') g3?: GridComponent;
-  @ViewChild('g4') g4?: GridComponent;
-  get grids(): (GridComponent | undefined)[] { return [this.g0, this.g1, this.g2, this.g3, this.g4]; }
+  get grids(): (GridComponent | undefined)[] { return [this.g0, this.g1, this.g2, this.g3]; }
 
-  pageConfigs: (GridPage | null)[] = [null, null, null, null, null];
+  pageConfigs: (GridPage | null)[] = [null, null, null, null];
 
   cfgSearch(i: number): boolean { return this.pageConfigs[i]?.gridConfig.search ?? false; }
   cfgFilter(i: number): boolean { return this.pageConfigs[i]?.gridConfig.filter ?? false; }

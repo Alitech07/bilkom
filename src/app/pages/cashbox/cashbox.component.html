@@ -1,0 +1,84 @@
+<div class="page-header">
+  <h1 class="page-title">Kassa</h1>
+  <p class="page-subtitle">To'lovlar, konvertatsiya va kassa qoldiqlari</p>
+</div>
+
+<!-- ── To'lov turlari bo'yicha balanslar ── -->
+<div *ngIf="balances.length" class="balances-strip">
+  <div *ngFor="let b of balances" class="balance-card">
+    <div class="balance-card__head">
+      <span class="balance-card__pay">{{ b.label }}</span>
+      <span class="balance-card__currency">{{ b.currency }}</span>
+    </div>
+    <div class="balance-card__amount" [class.balance-card__amount--neg]="b.balance < 0">
+      {{ b.balance | number:'1.0-2' }}
+    </div>
+    <div class="balance-card__meta">
+      <span class="meta-in">+{{ b.totalIncome | number:'1.0-2' }}</span>
+      <span class="meta-out">-{{ b.totalExpense | number:'1.0-2' }}</span>
+    </div>
+  </div>
+</div>
+
+<app-grid-toolbar
+  [showSearch]="cfgSearch"
+  [showFilter]="cfgFilter"
+  [showExcel]="cfgExcel"
+  (searchChange)="onSearch($event)"
+  (filterClick)="toggleFilters()"
+  (excelClick)="onExcel()"
+>
+  <button *appHasPermission="'CASHBOX_CREATE'" mat-raised-button color="primary" (click)="openAdd('INCOME')">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+         stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    Qo'shish
+  </button>
+</app-grid-toolbar>
+
+<!-- ── Filtr paneli ── -->
+<div *ngIf="showFilters || hasActiveFilters" class="filter-bar">
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Turi</mat-label>
+    <mat-select [(ngModel)]="filterType" (selectionChange)="applyGridFilters()">
+      <mat-option [value]="null">Barchasi</mat-option>
+      <mat-option value="INCOME">Kirim</mat-option>
+      <mat-option value="EXPENSE">Chiqim</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Kategoriya</mat-label>
+    <mat-select [(ngModel)]="filterCategory" (selectionChange)="applyGridFilters()">
+      <mat-option [value]="null">Barchasi</mat-option>
+      <mat-option *ngFor="let cat of allCategories" [value]="cat">{{ categoryLabels[cat] }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field filter-field--date">
+    <mat-label>Dan</mat-label>
+    <input matInput type="date" [(ngModel)]="filterDateFrom" (change)="applyGridFilters()">
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field filter-field--date">
+    <mat-label>Gacha</mat-label>
+    <input matInput type="date" [(ngModel)]="filterDateTo" (change)="applyGridFilters()">
+  </mat-form-field>
+
+  <button *ngIf="hasActiveFilters" mat-stroked-button type="button" class="filter-clear" (click)="clearFilters()">
+    Tozalash
+  </button>
+</div>
+
+<app-grid
+  [gridId]="gridId"
+  [filter]="gridFilter"
+  [showActions]="true"
+  [editPermission]="'CASHBOX_EDIT'"
+  [deletePermission]="'CASHBOX_DELETE'"
+  (configLoaded)="pageConfig = $event"
+  (editClick)="onEdit($event)"
+  (deleteClick)="onDelete($event)"
+  (rowDblClick)="onViewDetail($event)"
+></app-grid>

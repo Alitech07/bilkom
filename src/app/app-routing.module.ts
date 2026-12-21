@@ -19,6 +19,7 @@ import { InvoiceDetailComponent } from './pages/invoice/invoice-detail/invoice-d
 import { CategoriesComponent } from './pages/categories/categories.component';
 import { SettingsComponent } from './pages/settings/settings.component';
 import { ProfileComponent } from './pages/profile/profile.component';
+import { CashboxComponent } from './pages/cashbox/cashbox.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -38,6 +39,7 @@ const routes: Routes = [
       { path: 'invoice',         component: InvoiceComponent },
       { path: 'suppliers',       component: SuppliersComponent },
       { path: 'purchases',       component: PurchasesComponent },
+      { path: 'cashbox',         component: CashboxComponent },
       { path: 'employees',   component: EmployeesComponent },
       { path: 'roles',       component: RolesComponent },
       { path: 'modules',     component: ModulesComponent },

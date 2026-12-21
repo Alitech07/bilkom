@@ -63,6 +63,8 @@ import { CategoriesComponent } from './pages/categories/categories.component';
 import { CategoryFormComponent } from './pages/categories/category-form/category-form.component';
 import { SettingsComponent } from './pages/settings/settings.component';
 import { ProfileComponent } from './pages/profile/profile.component';
+import { CashboxComponent } from './pages/cashbox/cashbox.component';
+import { AddEditCashboxFormComponent } from './pages/cashbox/add-edit-cashbox-form/add-edit-cashbox-form.component';
 import { HasPermissionDirective } from './directives/has-permission.directive';
 import { ToastComponent } from './components/toast/toast.component';
 
@@ -95,6 +97,8 @@ const MATERIAL = [
     CategoriesComponent, CategoryFormComponent,
     SettingsComponent,
     ProfileComponent,
+    CashboxComponent,
+    AddEditCashboxFormComponent,
     HasPermissionDirective,
     ToastComponent,
   ],
