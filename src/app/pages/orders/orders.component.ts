@@ -60,7 +60,7 @@ export class OrdersComponent {
 
   openAdd(): void {
     this.dialog.open(OrderFormComponent, {
-      data: null, width: '720px', disableClose: true,
+      data: null, width: '880px', maxWidth: '96vw', disableClose: true,
     }).afterClosed().subscribe((result: OrderFormResult | undefined) => this.saveResult(result));
   }
 
@@ -70,7 +70,7 @@ export class OrdersComponent {
     this.orderService.getById(id).subscribe({
       next: (order: Order) => {
         this.dialog.open(OrderFormComponent, {
-          data: { order }, width: '720px', disableClose: true,
+          data: { order }, width: '880px', maxWidth: '96vw', disableClose: true,
         }).afterClosed().subscribe((result: OrderFormResult | undefined) => this.saveResult(result));
       },
       error: () => this.toast.error('Buyurtma ma\'lumotlarini yuklashda xato'),

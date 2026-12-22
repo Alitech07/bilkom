@@ -47,7 +47,7 @@ export class PurchasesComponent {
   openAdd(): void {
     this.dialog.open(AddEditPurchaseFormComponent, {
       data: { onSaved: () => this.reload() },
-      width: '1060px', maxWidth: '98vw', disableClose: true,
+      width: '1160px', maxWidth: '98vw', disableClose: true,
     }).afterClosed().subscribe((result: PurchaseFormResult | undefined) => {
       if (!result) return;
       if (result.alreadySaved && result.id) {
@@ -82,7 +82,7 @@ export class PurchasesComponent {
         }
         this.dialog.open(AddEditPurchaseFormComponent, {
           data: { purchase, onSaved: () => this.reload() },
-          width: '1060px', maxWidth: '98vw', disableClose: true,
+          width: '1160px', maxWidth: '98vw', disableClose: true,
         }).afterClosed().subscribe((result: PurchaseFormResult | undefined) => {
           if (!result) return;
           const targetId = result.id ?? id;
@@ -110,7 +110,7 @@ export class PurchasesComponent {
         }
         this.dialog.open(AddEditPurchaseFormComponent, {
           data: { purchase, readOnly: true },
-          width: '1060px', maxWidth: '98vw',
+          width: '1160px', maxWidth: '98vw',
         });
       },
       error: () => this.toast.error('Xarid ma\'lumotlarini yuklashda xato'),

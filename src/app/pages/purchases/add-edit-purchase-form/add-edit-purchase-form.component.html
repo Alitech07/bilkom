@@ -47,7 +47,8 @@
             <span class="col-price">Narxi</span>
             <span class="col-currency">Valyuta</span>
             <span class="col-qty">Miqdori</span>
-            <span class="col-total">Umumiy miqdor</span>
+            <span class="col-total">Umumiy miqdor (USD)</span>
+            <span class="col-total">Umumiy miqdor (UZS)</span>
           </div>
 
           <div *ngFor="let item of detailItems" class="items-row items-row--readonly">
@@ -55,7 +56,8 @@
             <span class="detail-cell detail-cell--num">{{ item.price | number:'1.0-2' }}</span>
             <span class="detail-cell">{{ item.currencyName }}</span>
             <span class="detail-cell detail-cell--num">{{ item.amount | number:'1.0-3' }}</span>
-            <span class="detail-cell detail-cell--num detail-cell--strong">{{ item.total | number:'1.0-2' }}</span>
+            <span class="detail-cell detail-cell--num detail-cell--strong">{{ item.totalUsd != null ? (item.totalUsd | number:'1.0-2') : '' }}</span>
+            <span class="detail-cell detail-cell--num detail-cell--strong">{{ item.totalUzs != null ? (item.totalUzs | number:'1.0-2') : '' }}</span>
           </div>
 
           <div *ngIf="!detailItems.length" class="detail-empty">
@@ -67,7 +69,8 @@
             <span class="col-price footer-val">—</span>
             <span class="col-currency footer-val">—</span>
             <span class="col-qty footer-val">{{ detailGrandQty | number:'1.0-3' }}</span>
-            <span class="col-total footer-val">{{ detailGrandTotal | number:'1.0-2' }}</span>
+            <span class="col-total footer-val">{{ detailGrandTotalUsd | number:'1.0-2' }}</span>
+            <span class="col-total footer-val">{{ detailGrandTotalUzs | number:'1.0-2' }}</span>
           </div>
         </div>
       </div>
@@ -137,7 +140,8 @@
             <span class="col-price">Narxi</span>
             <span class="col-currency">Valyuta</span>
             <span class="col-qty">Miqdori</span>
-            <span class="col-total">Umumiy miqdor</span>
+            <span class="col-total">Umumiy miqdor (USD)</span>
+            <span class="col-total">Umumiy miqdor (UZS)</span>
             <span class="col-actions"></span>
           </div>
 
@@ -170,7 +174,11 @@
               </mat-form-field>
 
               <div class="col-total total-val">
-                {{ totalAmount(i) | number:'1.0-2' }}
+                {{ rowTotalUsd(i) != null ? (rowTotalUsd(i) | number:'1.0-2') : '' }}
+              </div>
+
+              <div class="col-total total-val">
+                {{ rowTotalUzs(i) != null ? (rowTotalUzs(i) | number:'1.0-2') : '' }}
               </div>
 
               <div class="col-actions">
@@ -194,7 +202,8 @@
             <span class="col-price footer-val">—</span>
             <span class="col-currency footer-val">—</span>
             <span class="col-qty footer-val">{{ grandQty | number:'1.0-3' }}</span>
-            <span class="col-total footer-val">{{ grandTotal | number:'1.0-2' }}</span>
+            <span class="col-total footer-val">{{ grandTotalUsd | number:'1.0-2' }}</span>
+            <span class="col-total footer-val">{{ grandTotalUzs | number:'1.0-2' }}</span>
             <span class="col-actions"></span>
           </div>
         </div>

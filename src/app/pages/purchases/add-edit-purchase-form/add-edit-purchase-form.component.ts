@@ -5,7 +5,7 @@ import { ToastService } from '../../../services/toast.service';
 import { SupplierService, Supplier } from '../../../services/supplier.service';
 import { Purchase, PurchaseService, PurchaseDto } from '../../../services/purchase.service';
 import { ProductService, Product } from '../../../services/product.service';
-import { SettingsItem, SettingsService } from '../../../services/settings.service';
+import { SettingsItem, SettingsService, isSomCurrency } from '../../../services/settings.service';
 
 export interface PurchaseFormResult {
   id?: number;
@@ -105,38 +105,73 @@ export class AddEditPurchaseFormComponent implements OnInit {
     return p * a;
   }
 
-  get grandTotal(): number {
-    return this.items.controls.reduce((sum, _, i) => sum + this.totalAmount(i), 0);
+  private itemCurrencyName(i: number): string {
+    const g = this.items.at(i) as FormGroup;
+    const cid = g.get('currencyId')?.value as number | null;
+    if (!cid) return '';
+    return this.currencies.find(c => c.id === cid)?.name ?? '';
+  }
+
+  isUsdCurrency(name?: string | null): boolean {
+    return (name ?? '').trim().toUpperCase() === 'USD';
+  }
+
+  isUzsCurrency(name?: string | null): boolean {
+    return isSomCurrency(name ?? '');
+  }
+
+  rowTotalUsd(i: number): number | null {
+    if (!this.isUsdCurrency(this.itemCurrencyName(i))) return null;
+    return this.totalAmount(i);
+  }
+
+  rowTotalUzs(i: number): number | null {
+    if (!this.isUzsCurrency(this.itemCurrencyName(i))) return null;
+    return this.totalAmount(i);
+  }
+
+  get grandTotalUsd(): number {
+    return this.items.controls.reduce((sum, _, i) => sum + (this.rowTotalUsd(i) ?? 0), 0);
+  }
+
+  get grandTotalUzs(): number {
+    return this.items.controls.reduce((sum, _, i) => sum + (this.rowTotalUzs(i) ?? 0), 0);
   }
 
   get grandQty(): number {
     return this.items.controls.reduce((sum, g) => sum + +(g.get('amount')?.value ?? 0), 0);
   }
 
-  get detailItems(): { productName: string; price: number; currencyName: string; amount: number; total: number }[] {
+  get detailItems(): { productName: string; price: number; currencyName: string; amount: number; totalUsd: number | null; totalUzs: number | null }[] {
     if (!this.purchase) return [];
     if (this.purchase.items?.length) {
       return this.purchase.items.map(i => {
         const price = Number(i.price ?? 0);
         const amount = Number(i.amount ?? 0);
+        const currencyName = i.currency?.name ?? this.purchase?.currency?.name ?? '—';
+        const total = price * amount;
         return {
           productName:  i.product?.productName ?? '—',
           price,
-          currencyName: i.currency?.name ?? this.purchase?.currency?.name ?? '—',
+          currencyName,
           amount,
-          total:        price * amount,
+          totalUsd:     this.isUsdCurrency(currencyName) ? total : null,
+          totalUzs:     this.isUzsCurrency(currencyName) ? total : null,
         };
       });
     }
     if (this.purchase.product) {
       const price = Number(this.purchase.price ?? 0);
       const amount = Number(this.purchase.amount ?? 0);
+      const currencyName = this.purchase.currency?.name ?? '—';
+      const total = price * amount;
       return [{
         productName:  this.purchase.product.productName ?? '—',
         price,
-        currencyName: this.purchase.currency?.name ?? '—',
+        currencyName,
         amount,
-        total:        price * amount,
+        totalUsd:     this.isUsdCurrency(currencyName) ? total : null,
+        totalUzs:     this.isUzsCurrency(currencyName) ? total : null,
       }];
     }
     return [];
@@ -146,8 +181,12 @@ export class AddEditPurchaseFormComponent implements OnInit {
     return this.detailItems.reduce((sum, i) => sum + i.amount, 0);
   }
 
-  get detailGrandTotal(): number {
-    return this.detailItems.reduce((sum, i) => sum + i.total, 0);
+  get detailGrandTotalUsd(): number {
+    return this.detailItems.reduce((sum, i) => sum + (i.totalUsd ?? 0), 0);
+  }
+
+  get detailGrandTotalUzs(): number {
+    return this.detailItems.reduce((sum, i) => sum + (i.totalUzs ?? 0), 0);
   }
 
   ngOnInit(): void {

@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Client, CustomerService } from '../../../services/customer.service';
 import { Warehouse, WarehouseService, warehouseProductName } from '../../../services/warehouse.service';
 import { Order, OrderDto, OrderItemDto } from '../../../services/order.service';
-import { SettingsItem, SettingsService } from '../../../services/settings.service';
+import { SettingsItem, SettingsService, isSomCurrency } from '../../../services/settings.service';
 
 export interface OrderFormResult {
   id?: number;
@@ -122,6 +122,12 @@ export class OrderFormComponent implements OnInit {
     return quantity > this.availableFor(warehouseId);
   }
 
+  private itemCurrencyName(index: number): string {
+    const cid = this.items.at(index).get('currencyId')?.value as number | null;
+    if (!cid) return '';
+    return this.currencies.find(c => c.id === cid)?.name ?? '';
+  }
+
   subtotal(index: number): number {
     const group = this.items.at(index);
     const q = Number(group.get('quantity')?.value) || 0;
@@ -129,8 +135,20 @@ export class OrderFormComponent implements OnInit {
     return q * p;
   }
 
-  get total(): number {
-    return this.items.controls.reduce((sum, _g, i) => sum + this.subtotal(i), 0);
+  subtotalUsd(index: number): number | null {
+    return this.itemCurrencyName(index).trim().toUpperCase() === 'USD' ? this.subtotal(index) : null;
+  }
+
+  subtotalUzs(index: number): number | null {
+    return isSomCurrency(this.itemCurrencyName(index)) ? this.subtotal(index) : null;
+  }
+
+  get totalUsd(): number {
+    return this.items.controls.reduce((sum, _g, i) => sum + (this.subtotalUsd(i) ?? 0), 0);
+  }
+
+  get totalUzs(): number {
+    return this.items.controls.reduce((sum, _g, i) => sum + (this.subtotalUzs(i) ?? 0), 0);
   }
 
   cancel(): void {

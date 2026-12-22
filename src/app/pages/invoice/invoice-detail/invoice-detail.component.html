@@ -51,7 +51,9 @@
           <th>Miqdor</th>
           <th>O'lchov</th>
           <th>Narxi</th>
-          <th>Summa</th>
+          <th>Valyuta</th>
+          <th>Summa (USD)</th>
+          <th>Summa (UZS)</th>
         </tr>
       </thead>
       <tbody>
@@ -61,13 +63,16 @@
           <td>{{ item.quantity }}</td>
           <td>{{ item.warehouse.measure }}</td>
           <td>{{ item.price | number:'1.0-2' }}</td>
-          <td>{{ subtotal(item.quantity, item.price) | number:'1.0-2' }}</td>
+          <td>{{ item.currency?.name || '—' }}</td>
+          <td>{{ itemTotalUsd(item) != null ? (itemTotalUsd(item) | number:'1.0-2') : '' }}</td>
+          <td>{{ itemTotalUzs(item) != null ? (itemTotalUzs(item) | number:'1.0-2') : '' }}</td>
         </tr>
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="5" class="total-label">Jami</td>
-          <td class="total-value">{{ order.totalAmount | number:'1.0-2' }}</td>
+          <td colspan="6" class="total-label">Jami</td>
+          <td class="total-value">{{ totalUsd | number:'1.0-2' }}</td>
+          <td class="total-value">{{ totalUzs | number:'1.0-2' }}</td>
         </tr>
       </tfoot>
     </table>

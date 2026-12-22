@@ -13,9 +13,9 @@
 }
 
 .purchase-form {
-  min-width: 960px;
+  min-width: 1060px;
 
-  @media (max-width: 1000px) {
+  @media (max-width: 1120px) {
     min-width: unset;
     width: 100%;
   }
@@ -24,11 +24,11 @@
 /* ── Two-panel layout ── */
 .two-panel {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 245px 1fr;
   gap: 20px;
   align-items: start;
 
-  @media (max-width: 1000px) {
+  @media (max-width: 1080px) {
     grid-template-columns: 1fr;
   }
 }
@@ -66,7 +66,7 @@
 .items-row,
 .items-footer {
   display: grid;
-  grid-template-columns: 1fr 100px 115px 90px 110px 68px;
+  grid-template-columns: 1fr 88px 94px 80px 138px 142px 66px;
   align-items: center;
   gap: 0;
 }
@@ -185,7 +185,7 @@
 .items-head--readonly,
 .items-row--readonly,
 .items-footer--readonly {
-  grid-template-columns: 1fr 110px 110px 100px 130px;
+  grid-template-columns: 1fr 90px 80px 84px 148px 152px;
 }
 
 .items-row--readonly {

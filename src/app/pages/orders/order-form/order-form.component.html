@@ -58,7 +58,8 @@
             </mat-select>
           </mat-form-field>
 
-          <span class="item-subtotal">{{ subtotal(i) | number:'1.0-2' }}</span>
+          <span class="item-subtotal" title="Jami (USD)">{{ subtotalUsd(i) != null ? ((subtotalUsd(i) | number:'1.0-2') + ' USD') : '' }}</span>
+          <span class="item-subtotal" title="Jami (UZS)">{{ subtotalUzs(i) != null ? ((subtotalUzs(i) | number:'1.0-2') + ' UZS') : '' }}</span>
 
           <button mat-icon-button type="button" class="item-remove" (click)="removeItem(i)" [disabled]="items.length <= 1">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -70,7 +71,10 @@
       </div>
     </div>
 
-    <div class="order-total">Jami: <strong>{{ total | number:'1.0-2' }}</strong></div>
+    <div class="order-totals">
+      <div class="order-total">Jami (USD): <strong>{{ totalUsd | number:'1.0-2' }}</strong></div>
+      <div class="order-total">Jami (UZS): <strong>{{ totalUzs | number:'1.0-2' }}</strong></div>
+    </div>
 
   </form>
 </mat-dialog-content>
